@@ -6,3 +6,6 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 It bundles antora-preview.js, the live preview server of antora-ls
 (https://github.com/moritosh/antora-ls), Copyright 2026 Moritz Anders Hartmann,
 also licensed under the Apache License, Version 2.0.
+
+It bundles pele.global.js from Pele (https://github.com/obsidianmd/pele), Copyright 2026 kepano,
+licensed under the MIT License (see META-INF/pele-LICENSE in the plugin jar).
