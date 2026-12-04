@@ -1,4 +1,8 @@
+import java.net.URI
+import java.security.MessageDigest
+import java.util.Base64
 import java.util.Properties
+import javax.inject.Inject
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -76,8 +80,43 @@ val copyPreviewScript = tasks.register<Copy>("copyPreviewScript") {
     from(previewScript)
     into(previewResources.map { it.dir("antora-preview") })
 }
+
+/** Downloads Pele from npm, checks it against its integrity, and unpacks its browser build. */
+@CacheableTask
+abstract class UnpackPele : DefaultTask() {
+    @get:Input abstract val version: Property<String>
+    @get:Input abstract val integrity: Property<String>
+    @get:OutputDirectory abstract val destination: DirectoryProperty
+    @get:Internal abstract val tarball: RegularFileProperty
+    @get:Inject abstract val archives: ArchiveOperations
+    @get:Inject abstract val fileSystem: FileSystemOperations
+
+    @TaskAction
+    fun unpack() {
+        val url = "https://registry.npmjs.org/pele/-/pele-${version.get()}.tgz"
+        val bytes = URI(url).toURL().openStream().use { it.readBytes() }
+        val actual = "sha512-" + Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-512").digest(bytes))
+        check(actual == integrity.get()) { "$url doesn't match peleIntegrity: got $actual" }
+        val file = tarball.get().asFile.apply { parentFile.mkdirs(); writeBytes(bytes) }
+        fileSystem.sync {
+            from(archives.tarTree(archives.gzip(file)))
+            include("package/dist/pele.global.js", "package/LICENSE")
+            eachFile { path = if (name == "LICENSE") "META-INF/pele-LICENSE" else "antora-preview/$name" }
+            includeEmptyDirs = false
+            into(destination)
+        }
+    }
+}
+val unpackPele = tasks.register<UnpackPele>("unpackPele") {
+    version = providers.gradleProperty("peleVersion")
+    integrity = providers.gradleProperty("peleIntegrity")
+    destination = layout.buildDirectory.dir("generated/pele-resources")
+    tarball = layout.buildDirectory.file("pele/pele.tgz")
+}
+
 sourceSets.main {
     resources.srcDir(files(previewResources).builtBy(copyPreviewScript))
+    resources.srcDir(unpackPele)
 }
 tasks.processResources {
     // Apache-2.0: the plugin carries its license and notice.

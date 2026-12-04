@@ -51,6 +51,7 @@ Run **Open Antora Live Preview** on a page, from the editor or project view cont
 - **Live:** unsaved edits re-render only the changed page, without a reload. Edits to partials, examples and nav files update the pages that use them. New files, `antora.yml` and supplemental UI files trigger a full rebuild. Changes made outside the IDE are picked up too.
 - **Follows the cursor** and the active editor. *Follow Cursor* in the tool window turns this off.
 - **Double-click** a block in the preview to jump to its source line.
+- **Mermaid:** `[mermaid]` listing, literal and paragraph blocks are drawn as diagrams with [Pele](https://pele.run), bundled with the plugin; while a diagram has a syntax error, the last good drawing stays dimmed with the error under it. Blocks a diagram extension of the site handles, such as Kroki or asciidoctor-diagram, are left to it, and `[source,mermaid]` stays code. If the project has its own `pele` package, the preview uses that one.
 - **Log** tab: the server's and Antora's output.
 
 The preview uses the nearest playbook above the page: `antora-playbook.yml`, else another `*playbook*.yml`. There is one preview per project; opening a page from another playbook restarts it. The runtime, playbook and package manager can be set in **Settings | Tools | Antora Live Preview**, as can whether the tool window keeps its embedded browser while no preview runs (on by default); turning this off frees the browser's memory.
@@ -63,6 +64,7 @@ The preview uses the nearest playbook above the page: `antora-playbook.yml`, els
 
 ## Limitations
 
+- Mermaid diagrams are a preview feature: the published site shows `[mermaid]` blocks as text unless it has a diagram extension, or loads Mermaid or Pele itself.
 - Pages render on demand, so search extensions such as Lunr only index titles, and extensions that post-process converted pages don't run.
 - Antora installed only globally isn't supported.
 - Remote Development and WSL aren't supported yet.
@@ -70,7 +72,7 @@ The preview uses the nearest playbook above the page: `antora-playbook.yml`, els
 
 ## Build
 
-The build bundles `antora-preview.js` from antora-ls, which must be checked out next to this repository (`antoraPreviewScript` in `gradle.properties`). Releases take it from the antora-ls release named by `antoraLsVersion`; to build the same locally, check out that tag in antora-ls (for example `git -C ../antora-ls checkout v0.2.2`). Gradle needs JDK 21 or later, such as the runtime that ships with IntelliJ:
+The build bundles `antora-preview.js` from antora-ls, which must be checked out next to this repository (`antoraPreviewScript` in `gradle.properties`). It also downloads Pele from npm, the version set by `peleVersion` and checked against `peleIntegrity` in `gradle.properties`. Releases take the script from the antora-ls release named by `antoraLsVersion`; to build the same locally, check out that tag in antora-ls (for example `git -C ../antora-ls checkout v0.2.2`). Gradle needs JDK 21 or later, such as the runtime that ships with IntelliJ:
 
 ```sh
 export JAVA_HOME="$HOME/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Home"
@@ -111,9 +113,10 @@ IntelliJ plugin (Kotlin)                          antora-preview.js (Bun or Node
 ```
 
 - The server prints `ANTORA_PREVIEW <url> <token>` on stdout first, then `ANTORA_PREVIEW_STATUS <json>` lines for build progress and `ANTORA_PREVIEW_REVEAL <json>` lines for double-clicks. It exits when its stdin closes, so it stops with the IDE.
+- Mermaid blocks get the role `preview-mermaid`; the page loads Pele from `/__preview/pele.js`, which the server serves from the project's `pele` package or from `pele.global.js` next to the script, where the plugin writes it.
 - Unsaved text and caret lines go to `/__preview/update` and `/__preview/cursor` with the token, batched in 40 ms windows.
 - Everything Antora-specific lives in the shared script; the plugin knows nothing about Antora's content model.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). The bundled preview server comes from [antora-ls](https://github.com/moritosh/antora-ls), also Apache-2.0.
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE). The bundled preview server comes from [antora-ls](https://github.com/moritosh/antora-ls), also Apache-2.0. The bundled [Pele](https://github.com/obsidianmd/pele) is MIT-licensed.
